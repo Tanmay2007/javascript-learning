@@ -1,18 +1,10 @@
-let n = [4, 8, 2, 10, 5];
-let maximum = n[0];
-let minimum = n[0];
-let sum = 0;
+let employee = {
+  name: "Tanmay",
+  role: "Intern"
+};
 
-for (let i = 0; i < n.length; i++) {
-  if (n[i] > maximum) {
-    maximum = n[i];
-  }
-  if (numbers[i] < minimum) {
-    minimum = n[i];
-  }
-  sum = sum + n[i];
-}
+employee.department = "Security";
+employee.role = "Developer";
+delete employee.department;
 
-console.log("Maximum:", maximum);
-console.log("Minimum:", minimum);
-console.log("Sum:", sum);
+console.log(employee);

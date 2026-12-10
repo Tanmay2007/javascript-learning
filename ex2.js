@@ -1,11 +1,5 @@
-let name = "Tanmay";
-let age = 20;
-let isLearning = true;
+let numbers = [1, 2, 3, 4, 5, 6];
 
-console.log(typeof name);
-console.log(typeof age);
-console.log(typeof isLearning);
+let evenNumbers = numbers.filter(number => number % 2 === 0);
 
-console.log(5 + 3);
-console.log(5 > 3);
-console.log(true && false);
+console.log(evenNumbers);

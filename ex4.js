@@ -1,20 +1,5 @@
-let first = 8;
-let second = 3;
-let operator = "*";
+let numbers = [10, 20, 30];
 
-switch (operator) {
-  case "+":
-    console.log(first + second);
-    break;
-  case "-":
-    console.log(first - second);
-    break;
-  case "*":
-    console.log(first * second);
-    break;
-  case "/":
-    console.log(first / second);
-    break;
-  default:
-    console.log("Invalid operator");
-}
+let sum = numbers.reduce((total, number) => total + number, 0);
+
+console.log(sum);

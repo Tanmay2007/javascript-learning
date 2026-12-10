@@ -1,25 +1,5 @@
-let number = 7;
-let year = 2024;
+let numbers = [1, 2, 3, 4];
 
-if (number % 2 === 0) {
-  console.log("Even");
-} else {
-  console.log("Odd");
-}
+let squares = numbers.map(number => number * number);
 
-if (number > 0) {
-  console.log("Positive");
-} else if (number < 0) {
-  console.log("Negative");
-} else {
-  console.log("Zero");
-}
-
-if (year % 4 === 0) {
-  console.log("Leap year");
-} else {
-  console.log("Not a leap year");
-}
-
-
-
+console.log(squares);

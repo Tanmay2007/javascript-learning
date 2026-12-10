@@ -1,20 +1,9 @@
-function largest(a, b, c) {
-  if (a >= b && a >= c) {
-    return a;
-  } else if (b >= a && b >= c) {
-    return b;
-  } else {
-    return c;
-  }
-}
+let students = [
+  { name: "Aman", marks: 80 },
+  { name: "Riya", marks: 70 },
+  { name: "Tanmay", marks: 90 }
+];
 
-function factorial(number) {
-  let answer = 1;
-  for (let i = 1; i <= number; i++) {
-    answer = answer * i;
-  }
-  return answer;
-}
+let passedStudents = students.filter(student => student.marks > 75);
 
-console.log(largest(4, 9, 6));
-console.log(factorial(5));
+console.log(passedStudents);

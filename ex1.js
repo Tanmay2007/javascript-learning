@@ -1,11 +1,7 @@
-var color = "blue";
-var color = "green";
-console.log(color);
+let numbers = [10, 20, 30];
 
-let score = 10;
-score = 15;
-console.log(score);
+numbers.push(40);
+numbers.splice(1, 1);
+numbers[1] = 25;
 
-const country = "India";
-console.log(country);
-// const cannot be reassigned.
+console.log(numbers);
