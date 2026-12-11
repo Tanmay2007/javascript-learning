@@ -1,49 +1,30 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student Management System</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
-  <main class="page">
-    <header class="top">
-      <p class="tag">DAY 3 · JAVASCRIPT PRACTICE</p>
-      <h1>Student Management</h1>
-      <p class="intro">Add students, find records, and keep track of marks.</p>
-    </header>
+  <h1>Student Management System</h1>
 
-    <section class="stats" aria-label="Student statistics">
-      <article class="stat"><span>Total students</span><strong id="total">0</strong></article>
-      <article class="stat"><span>Average marks</span><strong id="avg">0</strong></article>
-      <article class="stat"><span>Top student</span><strong id="top">—</strong></article>
-    </section>
+  <h2>Add a Student</h2>
+  <form id="form">
+    <label>Name: <input id="name" type="text" required pattern="[A-Za-z ]+"></label>
+    <label>Email: <input id="email" type="email" required></label>
+    <label>Marks: <input id="marks" type="number" min="0" max="100" required></label>
+    <button type="submit">Add Student</button>
+  </form>
+  <p id="message"></p>
 
-    <section class="panel">
-      <h2>Add a student</h2>
-      <form id="form" novalidate>
-        <label>Name<input id="name" name="name" type="text" autocomplete="name" required></label>
-        <label>Email<input id="email" name="email" type="email" autocomplete="email" required></label>
-        <label>Marks (0–100)<input id="marks" name="marks" type="number" min="0" max="100" step="any" required></label>
-        <button type="submit">Add student</button>
-      </form>
-      <p id="msg" class="msg" role="status" aria-live="polite"></p>
-    </section>
+  <h2>Students</h2>
+  <label>Search exact name: <input id="search" type="text"></label>
+  <label><input id="high" type="checkbox"> Show marks above 75</label>
+  <ul id="list"></ul>
 
-    <section class="panel">
-      <div class="list-head">
-        <div><h2>Students</h2><p class="muted">Search by name or show students above 75 marks.</p></div>
-        <div class="filters">
-          <label class="search">Search<input id="search" type="search" placeholder="Student name"></label>
-          <label class="check"><input id="high" type="checkbox"> Above 75</label>
-        </div>
-      </div>
-      <div id="list" class="list" aria-live="polite"></div>
-      <p id="empty" class="empty">No students yet. Add one using the form above.</p>
-    </section>
-    <footer>Student records stay in this page while it is open.</footer>
-  </main>
+  <h2>Statistics</h2>
+  <p>Total students: <span id="total">0</span></p>
+  <p>Average marks: <span id="average">0</span></p>
+  <p>Highest-scoring student: <span id="top">None</span></p>
 </body>
 </html>
