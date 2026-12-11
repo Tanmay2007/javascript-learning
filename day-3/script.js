@@ -12,22 +12,18 @@ let list = document.querySelector("#list");
 function showStudents() {
   let searchName = searchInput.value.toLowerCase();
   let shownStudents = students.filter(function(student) {
-    if (searchName !== "" && student.name.toLowerCase() !== searchName) {
-      return false;
-    }
-    if (highInput.checked && student.marks <= 75) {
-      return false;
-    }
-    return true;
+    let nameMatches = searchName === "" || student.name.toLowerCase() === searchName;
+    let marksMatch = highInput.checked === false || student.marks > 75;
+    return nameMatches && marksMatch;
   });
 
   let rows = "";
   for (let i = 0; i < shownStudents.length; i++) {
-    rows = rows + "<li>" + shownStudents[i].name + " - " + shownStudents[i].email + " - " + shownStudents[i].marks + " marks <button onclick=\"deleteStudent(" + shownStudents[i].id + ")\">Delete</button></li>";
+    rows = rows + "<li>" + shownStudents[i].name + " - " + shownStudents[i].email + " - " + shownStudents[i].marks + " <button id=\"" + shownStudents[i].id + "\">Delete</button></li>";
   }
 
   if (rows === "") {
-    list.innerHTML = "<li>No students to show</li>";
+    list.innerHTML = "<li>No students found</li>";
   } else {
     list.innerHTML = rows;
   }
@@ -43,17 +39,21 @@ function showStudents() {
     }, 0);
     document.getElementById("average").textContent = totalMarks / students.length;
 
-    let highestMarks = students.reduce(function(highest, student) {
-      if (student.marks > highest) {
-        return student.marks;
+    let topStudent = students.reduce(function(top, student) {
+      if (student.marks > top.marks) {
+        return student;
       }
-      return highest;
-    }, 0);
-    let topStudent = students.find(function(student) {
-      return student.marks === highestMarks;
-    });
+      return top;
+    }, students[0]);
     document.getElementById("top").textContent = topStudent.name;
   }
+}
+
+function deleteStudent(id) {
+  students = students.filter(function(student) {
+    return student.id !== id;
+  });
+  showStudents();
 }
 
 form.addEventListener("submit", function(event) {
@@ -64,7 +64,7 @@ form.addEventListener("submit", function(event) {
   let marks = Number(marksInput.value);
 
   if (name === "" || email === "" || marksInput.value === "") {
-    document.getElementById("message").textContent = "Please fill in all fields.";
+    document.getElementById("message").textContent = "Fill in all three fields.";
   } else if (marks < 0 || marks > 100) {
     document.getElementById("message").textContent = "Marks must be from 0 to 100.";
   } else {
@@ -80,12 +80,8 @@ form.addEventListener("submit", function(event) {
 
 searchInput.addEventListener("input", showStudents);
 highInput.addEventListener("change", showStudents);
-
-function deleteStudent(id) {
-  students = students.filter(function(student) {
-    return student.id !== id;
-  });
-  showStudents();
-}
+list.addEventListener("click", function(event) {
+  deleteStudent(Number(event.target.id));
+});
 
 showStudents();

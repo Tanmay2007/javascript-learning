@@ -3,28 +3,28 @@
 <head>
   <title>Student Management System</title>
   <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
 </head>
 <body>
   <h1>Student Management System</h1>
 
-  <h2>Add a Student</h2>
   <form id="form">
-    <label>Name: <input id="name" type="text" required pattern="[A-Za-z ]+"></label>
+    <label>Name: <input id="name" type="text" required></label>
     <label>Email: <input id="email" type="email" required></label>
     <label>Marks: <input id="marks" type="number" min="0" max="100" required></label>
     <button type="submit">Add Student</button>
   </form>
   <p id="message"></p>
 
-  <h2>Students</h2>
-  <label>Search exact name: <input id="search" type="text"></label>
-  <label><input id="high" type="checkbox"> Show marks above 75</label>
+  <h2>Search by full name</h2>
+  <input id="search" type="text">
+  <label><input id="high" type="checkbox"> Show only marks above 75</label>
   <ul id="list"></ul>
 
   <h2>Statistics</h2>
-  <p>Total students: <span id="total">0</span></p>
-  <p>Average marks: <span id="average">0</span></p>
-  <p>Highest-scoring student: <span id="top">None</span></p>
+  <p>Total: <span id="total">0</span></p>
+  <p>Average: <span id="average">0</span></p>
+  <p>Highest score: <span id="top">None</span></p>
+
+  <script src="script.js"></script>
 </body>
 </html>
