@@ -19,11 +19,24 @@ function makeButton(text, action, id) {
   return button;
 }
 
-export function showProducts(products) {
+export function showProducts(products, wishlist, visibleCount) {
   const productArea = document.getElementById("products");
+  const loadMore = document.getElementById("load-more");
+  const resultCount = document.getElementById("result-count");
   productArea.innerHTML = "";
 
-  const cards = products.map(function(product) {
+  if (products.length === 0) {
+    productArea.append(makeTextElement("p", "No products match your search."));
+    resultCount.textContent = "0 products";
+    loadMore.hidden = true;
+    return;
+  }
+
+  const visibleProducts = products.slice(0, visibleCount);
+  resultCount.textContent = `Showing ${visibleProducts.length} of ${products.length} products`;
+  loadMore.hidden = visibleProducts.length >= products.length;
+
+  const cards = visibleProducts.map(function(product) {
     const card = document.createElement("article");
     card.classList.add("product-card");
     card.dataset.id = product.id;
@@ -31,20 +44,30 @@ export function showProducts(products) {
     const image = document.createElement("img");
     image.src = product.images?.[0] ?? product.thumbnail ?? "";
     image.alt = product.title;
+    image.loading = "lazy";
 
     const title = makeTextElement("h3", product.title);
     const price = makeTextElement("p", formatPrice(product.price));
     const rating = makeTextElement("p", `Rating: ${product.rating}`);
     const category = makeTextElement("p", `Category: ${product.category}`);
     const addButton = makeButton("Add to Cart", "add", product.id);
+    const wishlistButton = makeButton(
+      wishlist.has(product.id) ? "Remove from wishlist" : "Add to wishlist",
+      "wishlist",
+      product.id
+    );
 
-    card.append(image, title, price, rating, category, addButton);
+    card.append(image, title, price, rating, category, addButton, wishlistButton);
     return card;
   });
 
   cards.forEach(function(card) {
     productArea.append(card);
   });
+}
+
+export function showWishlistCount(wishlist) {
+  document.getElementById("wishlist-count").textContent = wishlist.items.length;
 }
 
 export function showCategories(categories) {
@@ -113,10 +136,13 @@ export function showProductDetails(product) {
     makeTextElement("p", `Discount: ${discount}%`)
   );
   modal.classList.add("show");
+  modal.setAttribute("aria-hidden", "false");
 }
 
 export function closeProductDetails() {
-  document.getElementById("product-modal").classList.remove("show");
+  const modal = document.getElementById("product-modal");
+  modal.classList.remove("show");
+  modal.setAttribute("aria-hidden", "true");
 }
 
 export function showCheckoutErrors(errors) {
@@ -126,6 +152,15 @@ export function showCheckoutErrors(errors) {
   document.getElementById("address-error").textContent = errors.address;
 }
 
-export function showOrderMessage(message) {
-  document.getElementById("order-message").textContent = message;
+export function showOrderMessage(message, isError = false) {
+  const element = document.getElementById("order-message");
+  element.textContent = message;
+  element.classList.toggle("error", isError);
+  element.classList.toggle("success", Boolean(message) && !isError);
+}
+
+export function showAppMessage(message, isError = false) {
+  const element = document.getElementById("app-message");
+  element.textContent = message;
+  element.classList.toggle("error", isError);
 }

@@ -1,29 +1,57 @@
+import { SavedItems, readSavedItems } from "./storage.js";
+
 const cartStorageKey = "shopeasy-cart";
 
-export class Cart {
+function safeProduct(product) {
+  if (!product || !Number.isInteger(product.id) || typeof product.title !== "string" || !product.title.trim()) {
+    return null;
+  }
+
+  const price = Number(product.price);
+  if (!Number.isFinite(price) || price < 0) {
+    return null;
+  }
+
+  const image = product.thumbnail ?? product.images?.[0] ?? "";
+  return { id: product.id, title: product.title.trim(), price, image: typeof image === "string" ? image : "" };
+}
+
+export class Cart extends SavedItems {
   constructor(items = []) {
-    this.items = items;
+    const cleanItems = Array.isArray(items) ? items.map(function(item) {
+      const product = safeProduct(item);
+      const quantity = Number(item?.quantity);
+      return product && Number.isSafeInteger(quantity) && quantity > 0
+        ? { ...product, quantity }
+        : null;
+    }).filter(Boolean) : [];
+    super(cleanItems, cartStorageKey);
   }
 
   addItem(product) {
+    const cleanProduct = safeProduct(product);
+    if (!cleanProduct) {
+      return false;
+    }
+
     const existingItem = this.items.find(function(item) {
-      return item.id === product.id;
+      return item.id === cleanProduct.id;
     });
 
     if (existingItem) {
       existingItem.quantity = existingItem.quantity + 1;
     } else {
-      this.items.push({ ...product, quantity: 1 });
+      this.items.push({ ...cleanProduct, quantity: 1 });
     }
 
-    this.save();
+    return this.save();
   }
 
   removeItem(productId) {
     this.items = this.items.filter(function(item) {
       return item.id !== productId;
     });
-    this.save();
+    return this.save();
   }
 
   updateQuantity(productId, quantity) {
@@ -35,22 +63,20 @@ export class Cart {
       return;
     }
 
-    if (quantity <= 0) {
-      this.removeItem(productId);
-      return;
+    if (!Number.isSafeInteger(quantity) || quantity < 0) {
+      return false;
+    }
+    if (quantity === 0) {
+      return this.removeItem(productId);
     }
 
     item.quantity = quantity;
-    this.save();
+    return this.save();
   }
 
   clear() {
     this.items = [];
-    this.save();
-  }
-
-  save() {
-    localStorage.setItem(cartStorageKey, JSON.stringify(this.items));
+    return this.save();
   }
 
   get totalPrice() {
@@ -67,16 +93,8 @@ export class Cart {
 }
 
 export function loadCart() {
-  const savedCart = localStorage.getItem(cartStorageKey);
-
-  if (!savedCart) {
-    return new Cart();
-  }
-
-  try {
-    const items = JSON.parse(savedCart);
-    return new Cart(Array.isArray(items) ? items : []);
-  } catch {
-    return new Cart();
-  }
+  const saved = readSavedItems(cartStorageKey);
+  const cart = new Cart(saved.items);
+  cart.storageError = saved.error;
+  return cart;
 }

@@ -11,7 +11,7 @@ main, .header {
   margin: 0 auto;
 }
 
-.header, .controls {
+.header, .controls, .header-counts {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -20,6 +20,10 @@ main, .header {
 
 .header {
   border-bottom: 1px solid #d7dce0;
+}
+
+.header-counts {
+  gap: 18px;
 }
 
 section {
@@ -50,7 +54,7 @@ button:hover {
 
 .products {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 280px));
   gap: 16px;
 }
 
@@ -86,6 +90,10 @@ button:hover {
 
 .cart-total {
   font-weight: bold;
+}
+
+.success {
+  color: #176b3a;
 }
 
 form label {
@@ -136,5 +144,11 @@ form input {
   .cart-row {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .header-counts {
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 0;
   }
 }

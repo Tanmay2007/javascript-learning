@@ -1,5 +1,6 @@
 import { getProducts, getCategories } from "./api.js";
-import { Cart, loadCart } from "./cart.js";
+import { loadCart } from "./cart.js";
+import { Wishlist, loadWishlist } from "./wishlist.js";
 import {
   showProducts,
   showCategories,
@@ -7,15 +8,18 @@ import {
   showProductDetails,
   closeProductDetails,
   showCheckoutErrors,
-  showOrderMessage
+  showOrderMessage,
+  showAppMessage,
+  showWishlistCount
 } from "./ui.js";
-import { debounce, formatPrice } from "./utils.js";
+import { debounce, formatPrice, validateCheckout } from "./utils.js";
 
 let products = [];
+let visibleCount = 12;
 const cart = loadCart();
+const wishlist = loadWishlist();
 
 const loading = document.getElementById("loading");
-const errorMessage = document.getElementById("error");
 const productArea = document.getElementById("products");
 const searchInput = document.getElementById("search");
 const categorySelect = document.getElementById("category");
@@ -24,8 +28,9 @@ const cartArea = document.getElementById("cart-items");
 const productModal = document.getElementById("product-modal");
 const checkoutForm = document.getElementById("checkout-form");
 
-function updateProducts() {
-  const searchText = searchInput.value.toLowerCase();
+function updateProducts(resetPage = true) {
+  if (resetPage) visibleCount = 12;
+  const searchText = searchInput.value.trim().toLowerCase();
   const selectedCategory = categorySelect.value;
 
   const filteredProducts = products.filter(function(product) {
@@ -50,30 +55,39 @@ function updateProducts() {
     });
   }
 
-  showProducts(sortedProducts);
+  showProducts(sortedProducts, wishlist, visibleCount);
+  showWishlistCount(wishlist);
 }
 
 async function startShop() {
   loading.hidden = false;
-  errorMessage.hidden = true;
+  const results = await Promise.all([
+    getProducts().then(function(value) { return { value }; }).catch(function(error) { return { error }; }),
+    getCategories().then(function(value) { return { value }; }).catch(function(error) { return { error }; })
+  ]);
+  const [productResult, categoryResult] = results;
 
-  try {
-    products = await getProducts();
+  if (productResult.error) {
+    showAppMessage(productResult.error.message, true);
+  } else {
+    products = productResult.value;
     updateProducts();
-  } catch (error) {
-    errorMessage.textContent = "Products could not be loaded. Please try again.";
-    errorMessage.hidden = false;
-  } finally {
-    loading.hidden = true;
   }
-
-  try {
-    const categories = await getCategories();
-    showCategories(categories);
-  } catch (error) {
-    errorMessage.textContent = "Categories could not be loaded.";
-    errorMessage.hidden = false;
+  if (categoryResult.error) {
+    showAppMessage(categoryResult.error.message, true);
+  } else {
+    showCategories(categoryResult.value);
+    if (categoryResult.value.length === 0) {
+      showAppMessage("No product categories are available.", true);
+    }
   }
+  if (products.length === 0) {
+    showAppMessage(productResult.error ? "Products could not be loaded." : "There are no products to show.", Boolean(productResult.error));
+  }
+  if (cart.storageError || wishlist.storageError) {
+    showAppMessage("Saved items could not be read. They start empty on this visit.", true);
+  }
+  loading.hidden = true;
 }
 
 productArea.addEventListener("click", function(event) {
@@ -95,8 +109,16 @@ productArea.addEventListener("click", function(event) {
   const button = event.target.closest("button");
 
   if (button && button.dataset.action === "add") {
-    cart.addItem(product);
+    const saved = cart.addItem(product);
+    showAppMessage(saved ? "" : "Cart changed but could not be saved on this device.", !saved);
     showCart(cart);
+    return;
+  }
+
+  if (button && button.dataset.action === "wishlist") {
+    const saved = wishlist.toggle(productId);
+    showAppMessage(saved ? "" : "Wishlist could not be saved on this device.", !saved);
+    updateProducts(false);
     return;
   }
 
@@ -119,20 +141,26 @@ cartArea.addEventListener("click", function(event) {
     return;
   }
 
+  let saved = true;
   if (button.dataset.action === "remove") {
-    cart.removeItem(productId);
+    saved = cart.removeItem(productId);
   } else if (button.dataset.action === "increase") {
-    cart.updateQuantity(productId, item.quantity + 1);
+    saved = cart.updateQuantity(productId, item.quantity + 1);
   } else if (button.dataset.action === "decrease") {
-    cart.updateQuantity(productId, item.quantity - 1);
+    saved = cart.updateQuantity(productId, item.quantity - 1);
   }
 
+  showAppMessage(saved ? "" : "Cart could not be saved on this device.", !saved);
   showCart(cart);
 });
 
 searchInput.addEventListener("input", debounce(updateProducts, 300));
 categorySelect.addEventListener("change", updateProducts);
 sortSelect.addEventListener("change", updateProducts);
+document.getElementById("load-more").addEventListener("click", function() {
+  visibleCount += 12;
+  updateProducts(false);
+});
 
 document.getElementById("close-modal").addEventListener("click", closeProductDetails);
 productModal.addEventListener("click", function(event) {
@@ -140,79 +168,52 @@ productModal.addEventListener("click", function(event) {
     closeProductDetails();
   }
 });
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") closeProductDetails();
+});
 
 const customerName = document.getElementById("customer-name");
 const customerEmail = document.getElementById("customer-email");
 const customerPhone = document.getElementById("customer-phone");
 const customerAddress = document.getElementById("customer-address");
 
-const checkoutFields = [
-  { input: customerName, key: "name", label: "Name" },
-  { input: customerEmail, key: "email", label: "Email" },
-  { input: customerPhone, key: "phone", label: "Phone" },
-  { input: customerAddress, key: "address", label: "Address" }
-];
-
 checkoutForm.addEventListener("submit", function(event) {
   event.preventDefault();
   showOrderMessage("");
+  const { errors, values } = validateCheckout({
+    name: customerName.value,
+    email: customerEmail.value,
+    phone: customerPhone.value,
+    address: customerAddress.value
+  });
+  const hasErrors = Object.values(errors).some(function(message) { return message !== ""; });
+
+  if (hasErrors) {
+    showCheckoutErrors(errors);
+    return;
+  }
   showCheckoutErrors({ name: "", email: "", phone: "", address: "" });
 
-  const errors = { name: "", email: "", phone: "", address: "" };
-  checkoutFields.forEach(function(field) {
-    if (field.input.value === "") {
-      errors[field.key] = `${field.label} is required.`;
-    }
-  });
-
-  const hasMissingField = checkoutFields.some(function(field) {
-    return field.input.value === "";
-  });
-
-  if (hasMissingField) {
-    showCheckoutErrors(errors);
-    return;
-  }
-
-  const emailIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.value);
-  const phoneIsValid = /^\d{10}$/.test(customerPhone.value);
-  const contactIsValid = [emailIsValid, phoneIsValid].every(function(isValid) {
-    return isValid;
-  });
-
-  if (!emailIsValid) {
-    errors.email = "Enter a valid email address.";
-  }
-  if (!phoneIsValid) {
-    errors.phone = "Phone number must have 10 digits.";
-  }
-  if (!contactIsValid) {
-    showCheckoutErrors(errors);
-    return;
-  }
-
-  const cartHasItems = cart.items.some(function(item) {
-    return item.quantity > 0;
-  });
-
-  if (!cartHasItems) {
+  if (cart.itemCount === 0) {
     showOrderMessage("Your cart is empty.");
     return;
   }
 
   const orderId = Math.floor(100000 + Math.random() * 900000);
-  const orderItems = cart.items.map(function(item) {
-    return `${item.title} x ${item.quantity}`;
+  const orderItems = cart.items.map(function({ title, quantity }) {
+    return `${title} x ${quantity}`;
   });
   const orderSummary = orderItems.join(", ");
   const orderTotal = cart.totalPrice;
 
   showCheckoutErrors({ name: "", email: "", phone: "", address: "" });
-  showOrderMessage(`Order #${orderId} placed: ${orderSummary}. Total: ${formatPrice(orderTotal)}.`);
-  cart.clear();
+  showOrderMessage(`Order #${orderId} placed for ${values.name}: ${orderSummary}. Total: ${formatPrice(orderTotal)}.`);
+  const saved = cart.clear();
+  showAppMessage(saved ? "" : "Order placed, but the saved cart could not be cleared.", !saved);
   showCart(cart);
   checkoutForm.reset();
 });
 
 showCart(cart);
+showWishlistCount(wishlist);
 startShop();
